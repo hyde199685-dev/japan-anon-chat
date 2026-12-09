@@ -116,6 +116,17 @@
   }
   .sub-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--brown); }
   .sub-btn.primary { background: var(--yellow); }
+  .support-btn {
+    display: block; text-align: center; margin-top: 14px; background: var(--white);
+    border: 3px solid var(--brown); border-radius: 999px; box-shadow: 3px 3px 0 var(--brown);
+    font-weight: 800; font-size: 14px; padding: 10px; color: var(--brown); text-decoration: none;
+  }
+  .affiliate-area {
+    margin-top: 14px; background: var(--white); border: 3px dashed var(--brown);
+    border-radius: 12px; padding: 10px 12px; text-align: center;
+  }
+  .affiliate-area .ad-label { font-size: 10px; opacity: .6; margin-bottom: 4px; }
+  .affiliate-area a { color: var(--brown); font-weight: 800; font-size: 14px; }
   footer { text-align: center; font-size: 11px; opacity: .6; padding: 10px 0 4px; }
 </style>
 </head>
@@ -140,6 +151,14 @@
 
       <button class="btn" id="startBtn">チャットをはじめる</button>
       <p class="note">名前・写真・年齢は一切出ません。<br>相手に分かるのは都道府県と気分だけ。<br>相手のことを考えて、やさしく話そう。</p>
+    </div>
+
+    <div id="monetizeArea">
+      <a id="supportBtn" class="support-btn" href="#" target="_blank" rel="noopener" style="display:none">☕ 運営を応援する</a>
+      <div id="affiliateArea" class="affiliate-area" style="display:none">
+        <div class="ad-label">広告</div>
+        <a id="affiliateLink" href="#" target="_blank" rel="noopener sponsored">もっと話したい人はこちら</a>
+      </div>
     </div>
   </div>
 
@@ -174,6 +193,13 @@ const PREFECTURES = ['北海道','青森県','岩手県','宮城県','秋田県'
 const MOODS = ['なんとなく', 'ひまつぶし', '雑談したい', '眠れない', '悩みききたい', '元気がほしい'];
 
 const $ = (id) => document.getElementById(id);
+
+// 収益化リンク（URLを設定すると表示される。空の間は非表示）
+const SUPPORT_URL = 'https://buymeacoffee.com/shunp'; // 投げ銭ページのURL
+const AFFILIATE_URL = ''; // アフィリエイトリンクのURL
+const AFFILIATE_TEXT = 'もっと話したい人はこちら';
+if (SUPPORT_URL) { const b = $('supportBtn'); b.href = SUPPORT_URL; b.style.display = 'block'; }
+if (AFFILIATE_URL) { const a = $('affiliateLink'); a.href = AFFILIATE_URL; a.textContent = AFFILIATE_TEXT; $('affiliateArea').style.display = 'block'; }
 const prefSelect = $('prefecture');
 for (const p of PREFECTURES) {
   const opt = document.createElement('option');
