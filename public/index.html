@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>日本だけ匿名チャット</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --cream: #fff7e0;
+    --cream-dark: #ffefc2;
+    --yellow: #ffd83d;
+    --yellow-dark: #f5c518;
+    --brown: #4a2f1b;
+    --white: #ffffff;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: var(--cream);
+    color: var(--brown);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100dvh;
+  }
+  .wrap { width: 100%; max-width: 560px; flex: 1; display: flex; flex-direction: column; padding: 16px; }
+  .logo { text-align: center; margin: 28px 0 6px; }
+  .logo .bubbles { font-size: 44px; line-height: 1; }
+  .logo h1 { font-size: 30px; font-weight: 900; letter-spacing: .02em; margin-top: 6px; }
+  .logo h1 .accent { background: var(--yellow); border: 3px solid var(--brown); border-radius: 12px; padding: 0 8px; box-shadow: 3px 3px 0 var(--brown); }
+  .tagline { text-align: center; font-size: 14px; opacity: .85; margin-bottom: 10px; }
+  .online { text-align: center; font-size: 13px; margin-bottom: 22px; }
+  .online .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #37c978; margin-right: 5px; vertical-align: 1px; }
+  .card {
+    background: var(--white);
+    border: 3px solid var(--brown);
+    border-radius: 20px;
+    box-shadow: 5px 5px 0 var(--brown);
+    padding: 20px;
+  }
+  .card label { display: block; font-weight: 800; font-size: 14px; margin: 14px 0 6px; }
+  .card label:first-child { margin-top: 0; }
+  .card select {
+    width: 100%; font-size: 16px; padding: 12px;
+    border: 3px solid var(--brown); border-radius: 12px; background: var(--cream);
+    color: var(--brown); appearance: none;
+  }
+  .mood-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mood-chip {
+    border: 3px solid var(--brown); border-radius: 999px; background: var(--white);
+    padding: 7px 14px; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .mood-chip.selected { background: var(--yellow); }
+  .btn {
+    display: block; width: 100%; margin-top: 22px;
+    background: var(--yellow); color: var(--brown);
+    border: 3px solid var(--brown); border-radius: 16px;
+    box-shadow: 4px 4px 0 var(--brown);
+    font-size: 19px; font-weight: 900; padding: 15px;
+    cursor: pointer; font-family: inherit;
+  }
+  .btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--brown); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .note { font-size: 12px; text-align: center; margin-top: 16px; opacity: .75; line-height: 1.7; }
+  #chatScreen { display: none; flex: 1; flex-direction: column; min-height: 0; }
+  .chat-head {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--white); border: 3px solid var(--brown); border-radius: 14px;
+    padding: 10px 14px; box-shadow: 3px 3px 0 var(--brown); margin-bottom: 12px;
+    font-weight: 800; font-size: 15px;
+  }
+  .chat-head .dot { width: 9px; height: 9px; border-radius: 50%; background: #ccc; flex: none; }
+  .chat-head .dot.on { background: #37c978; }
+  .chat-head .online-mini { margin-left: auto; font-size: 12px; font-weight: 600; opacity: .7; white-space: nowrap; }
+  #messages { flex: 1; overflow-y: auto; padding: 6px 2px; min-height: 120px; }
+  .status-band {
+    text-align: center; font-size: 13px; background: var(--cream-dark);
+    border-radius: 10px; padding: 8px; margin: 8px 0; font-weight: 700;
+  }
+  .msg { display: flex; margin: 8px 0; }
+  .msg .bubble {
+    max-width: 78%; padding: 10px 14px; border-radius: 18px;
+    border: 3px solid var(--brown); font-size: 15px; line-height: 1.5;
+    word-break: break-word; white-space: pre-wrap;
+  }
+  .msg.me { justify-content: flex-end; }
+  .msg.me .bubble { background: var(--yellow); border-bottom-right-radius: 4px; }
+  .msg.partner { justify-content: flex-start; }
+  .msg.partner .bubble { background: var(--white); border-bottom-left-radius: 4px; }
+  #typingIndicator { font-size: 12px; opacity: .7; height: 18px; padding-left: 4px; }
+  .input-bar { display: flex; gap: 8px; margin-top: 6px; }
+  .input-bar input {
+    flex: 1; font-size: 16px; padding: 12px 14px;
+    border: 3px solid var(--brown); border-radius: 999px; background: var(--white);
+    color: var(--brown); font-family: inherit; min-width: 0;
+  }
+  .input-bar input:disabled { background: #eee; }
+  .send-btn {
+    background: var(--yellow); border: 3px solid var(--brown); border-radius: 999px;
+    box-shadow: 3px 3px 0 var(--brown); font-weight: 900; font-size: 15px;
+    padding: 0 20px; cursor: pointer; font-family: inherit; color: var(--brown);
+  }
+  .send-btn:disabled { opacity: .5; box-shadow: none; }
+  .action-row { display: flex; gap: 8px; margin-top: 10px; }
+  .sub-btn {
+    flex: 1; background: var(--white); border: 3px solid var(--brown); border-radius: 12px;
+    box-shadow: 3px 3px 0 var(--brown); font-weight: 800; font-size: 14px;
+    padding: 10px; cursor: pointer; font-family: inherit; color: var(--brown);
+  }
+  .sub-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--brown); }
+  .sub-btn.primary { background: var(--yellow); }
+  footer { text-align: center; font-size: 11px; opacity: .6; padding: 10px 0 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="homeScreen">
+    <div class="logo">
+      <div class="bubbles">💬</div>
+      <h1><span class="accent">日本だけ</span> 匿名チャット</h1>
+    </div>
+    <p class="tagline">登録不要。ボタンひとつで、日本のどこかの誰かと<br>匿名でテキストチャット。</p>
+    <p class="online"><span class="dot"></span><span id="onlineCount">―</span> 人がオンライン</p>
+    <div class="card">
+      <label for="prefecture">あなたの都道府県</label>
+      <select id="prefecture"></select>
+      <label>今の気分</label>
+      <div class="mood-row" id="moodRow"></div>
+      <button class="btn" id="startBtn">チャットをはじめる</button>
+      <p class="note">名前・写真・年齢は一切出ません。<br>相手に分かるのは都道府県と気分だけ。<br>相手のことを考えて、やさしく話そう。</p>
+    </div>
+  </div>
+  <div id="chatScreen">
+    <div class="chat-head">
+      <span class="dot" id="connDot"></span>
+      <span id="partnerInfo">接続中…</span>
+      <span class="online-mini"><span id="onlineCount2">―</span> 人オンライン</span>
+    </div>
+    <div id="messages"></div>
+    <div id="typingIndicator"></div>
+    <div class="input-bar">
+      <input id="msgInput" type="text" maxlength="500" placeholder="メッセージを入力" disabled autocomplete="off">
+      <button class="send-btn" id="sendBtn" disabled>送信</button>
+    </div>
+    <div class="action-row">
+      <button class="sub-btn" id="skipBtn">次の人（スキップ）</button>
+      <button class="sub-btn" id="leaveBtn">終了する</button>
+    </div>
+    <div class="action-row" id="nextRow" style="display:none">
+      <button class="sub-btn primary" id="nextBtn">次の人をさがす</button>
+    </div>
+  </div>
+  <footer>日本だけ匿名チャット ― 相手にやさしく。</footer>
+</div>
+<script>
+'use strict';
+const PREFECTURES = ['北海道','青森県','岩手県','宮城県','秋田県','山形県','福島県','茨城県','栃木県','群馬県','埼玉県','千葉県','東京都','神奈川県','新潟県','富山県','石川県','福井県','山梨県','長野県','岐阜県','静岡県','愛知県','三重県','滋賀県','京都府','大阪府','兵庫県','奈良県','和歌山県','鳥取県','島根県','岡山県','広島県','山口県','徳島県','香川県','愛媛県','高知県','福岡県','佐賀県','長崎県','熊本県','大分県','宮崎県','鹿児島県','沖縄県'];
+const MOODS = ['なんとなく', 'ひまつぶし', '雑談したい', '眠れない', '悩みききたい', '元気がほしい'];
+const $ = (id) => document.getElementById(id);
+const prefSelect = $('prefecture');
+for (const p of PREFECTURES) {
+  const opt = document.createElement('option');
+  opt.value = p; opt.textContent = p;
+  prefSelect.appendChild(opt);
+}
+prefSelect.value = '東京都';
+let selectedMood = MOODS[0];
+const moodRow = $('moodRow');
+for (const m of MOODS) {
+  const chip = document.createElement('button');
+  chip.type = 'button';
+  chip.className = 'mood-chip' + (m === selectedMood ? ' selected' : '');
+  chip.textContent = m;
+  chip.addEventListener('click', () => {
+    selectedMood = m;
+    moodRow.querySelectorAll('.mood-chip').forEach((c) => c.classList.toggle('selected', c.textContent === m));
+  });
+  moodRow.appendChild(chip);
+}
+const wsProto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+let ws = null;
+let state = 'home';
+let typingTimer = null;
+let typingHideTimer = null;
+function connect() {
+  ws = new WebSocket(wsProto + location.host);
+  ws.addEventListener('message', (ev) => {
+    let data;
+    try { data = JSON.parse(ev.data); } catch { return; }
+    handleMessage(data);
+  });
+  ws.addEventListener('close', () => {
+    if (state !== 'home') {
+      addStatus('接続が切れました。ページを再読み込みしてください。');
+      setInputEnabled(false);
+    }
+  });
+}
+connect();
+function handleMessage(data) {
+  switch (data.type) {
+    case 'online':
+      $('onlineCount').textContent = data.count;
+      $('onlineCount2').textContent = data.count;
+      break;
+    case 'waiting':
+      state = 'searching';
+      $('partnerInfo').textContent = '相手をさがしています…';
+      $('connDot').classList.remove('on');
+      setInputEnabled(false);
+      break;
+    case 'matched': {
+      state = 'paired';
+      const mood = data.partner.mood ? `（${data.partner.mood}）` : '';
+      $('partnerInfo').textContent = `${data.partner.prefecture}の人${mood}`;
+      $('connDot').classList.add('on');
+      $('nextRow').style.display = 'none';
+      clearMessages();
+      addStatus(`${data.partner.prefecture}の人とつながりました！`);
+      setInputEnabled(true);
+      $('msgInput').focus();
+      break;
+    }
+    case 'message':
+      addMessage(data.text, 'partner');
+      hideTyping();
+      break;
+    case 'typing':
+      showTyping();
+      break;
+    case 'partner_left':
+      state = 'partner_left';
+      $('partnerInfo').textContent = '相手がいなくなりました';
+      $('connDot').classList.remove('on');
+      addStatus('相手が退出しました。');
+      setInputEnabled(false);
+      hideTyping();
+      $('nextRow').style.display = 'flex';
+      break;
+  }
+}
+function showScreen(chat) {
+  $('homeScreen').style.display = chat ? 'none' : 'block';
+  $('chatScreen').style.display = chat ? 'flex' : 'none';
+}
+function clearMessages() { $('messages').innerHTML = ''; }
+function addStatus(text) {
+  const div = document.createElement('div');
+  div.className = 'status-band';
+  div.textContent = text;
+  $('messages').appendChild(div);
+  scrollBottom();
+}
+function addMessage(text, who) {
+  const row = document.createElement('div');
+  row.className = 'msg ' + who;
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+  row.appendChild(bubble);
+  $('messages').appendChild(row);
+  scrollBottom();
+}
+function scrollBottom() {
+  const m = $('messages');
+  m.scrollTop = m.scrollHeight;
+}
+function setInputEnabled(on) {
+  $('msgInput').disabled = !on;
+  $('sendBtn').disabled = !on;
+}
+function showTyping() {
+  $('typingIndicator').textContent = '相手が入力中…';
+  clearTimeout(typingHideTimer);
+  typingHideTimer = setTimeout(hideTyping, 2500);
+}
+function hideTyping() { $('typingIndicator').textContent = ''; }
+function join() {
+  if (!ws || ws.readyState !== WebSocket.OPEN) { connect(); setTimeout(join, 400); return; }
+  ws.send(JSON.stringify({ type: 'join', prefecture: prefSelect.value, mood: selectedMood }));
+}
+$('startBtn').addEventListener('click', () => {
+  showScreen(true);
+  clearMessages();
+  addStatus('相手をさがしています…');
+  join();
+});
+function sendCurrent() {
+  const input = $('msgInput');
+  const text = input.value.trim();
+  if (!text || state !== 'paired') return;
+  ws.send(JSON.stringify({ type: 'message', text }));
+  addMessage(text, 'me');
+  input.value = '';
+  input.focus();
+}
+$('sendBtn').addEventListener('click', sendCurrent);
+$('msgInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') sendCurrent();
+});
+$('msgInput').addEventListener('input', () => {
+  if (state !== 'paired') return;
+  if (typingTimer) return;
+  ws.send(JSON.stringify({ type: 'typing' }));
+  typingTimer = setTimeout(() => { typingTimer = null; }, 1200);
+});
+$('skipBtn').addEventListener('click', () => {
+  if (state === 'home') return;
+  ws.send(JSON.stringify({ type: 'skip' }));
+  clearMessages();
+  addStatus('相手をさがしています…');
+  $('nextRow').style.display = 'none';
+});
+$('nextBtn').addEventListener('click', () => {
+  ws.send(JSON.stringify({ type: 'skip' }));
+  clearMessages();
+  addStatus('相手をさがしています…');
+  $('nextRow').style.display = 'none';
+});
+$('leaveBtn').addEventListener('click', () => {
+  ws.send(JSON.stringify({ type: 'leave' }));
+  state = 'home';
+  showScreen(false);
+});
+</script>
+</body>
+</html>
