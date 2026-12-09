@@ -99,6 +99,11 @@ function dissolvePair(client, notifyPartner = true) {
 /** クライアントを待機キューに入れ、マッチできれば即ペアにする */
 function enqueue(client) {
   removeFromQueue(client);
+  // 切断済み・応答不能な接続がキューに残っていると永久にマッチしないため、掃除してから探す
+  for (let i = waitingQueue.length - 1; i >= 0; i--) {
+    const c = waitingQueue[i];
+    if (c.ws.readyState !== c.ws.OPEN) waitingQueue.splice(i, 1);
+  }
   // 相手候補：キュー内の他者で、直前に解消した相手とは即再マッチしない
   let idx = waitingQueue.findIndex((c) => c !== client && c.lastPartner !== client && client.lastPartner !== c);
   if (idx === -1) idx = waitingQueue.findIndex((c) => c !== client);
@@ -138,9 +143,14 @@ wss.on('connection', (ws) => {
     mood: '',
     msgTimes: [],
     lastTypingAt: 0,
+    isAlive: true,
+    gone: false,
+    cleanup: null,
   };
   clients.add(client);
   broadcastOnlineCount();
+
+  ws.on('pong', () => { client.isAlive = true; });
 
   ws.on('message', (raw) => {
     let data;
@@ -197,14 +207,36 @@ wss.on('connection', (ws) => {
   });
 
   const onGone = () => {
+    if (client.gone) return;
+    client.gone = true;
     if (client.state === 'paired') dissolvePair(client, true);
     removeFromQueue(client);
     clients.delete(client);
     broadcastOnlineCount();
   };
+  client.cleanup = onGone;
   ws.on('close', onGone);
   ws.on('error', onGone);
 });
+
+// ---------- 死活監視（ハートビート） ----------
+// スマホのブラウザは、アプリを閉じたり画面を消したりしても WebSocket の
+// 切断がサーバーに届かないことがある。応答のない接続を放置すると、
+// 待機キューとオンライン人数に「幽霊」が溜まってマッチングが止まるため、
+// 定期的に ping を送り、pong が返らない接続は掃除する。
+const HEARTBEAT_INTERVAL_MS = 30000;
+const heartbeatTimer = setInterval(() => {
+  for (const c of [...clients]) {
+    if (!c.isAlive) {
+      if (c.cleanup) c.cleanup();
+      try { c.ws.terminate(); } catch { /* noop */ }
+      continue;
+    }
+    c.isAlive = false;
+    try { c.ws.ping(); } catch { /* noop */ }
+  }
+}, HEARTBEAT_INTERVAL_MS);
+heartbeatTimer.unref?.();
 
 httpServer.listen(PORT, () => {
   console.log(`日本だけ匿名チャット サーバー起動: http://localhost:${PORT}`);
