@@ -166,7 +166,9 @@ wss.on('connection', (ws) => {
         if (!text || text.length > MAX_MESSAGE_LENGTH) return;
         if (!rateLimitOk(client)) return;
         // 本文は保存・ログ出力せず、そのまま相手へ中継するだけ
-        send(client.partner, { type: 'message', text });
+        // id は受信側の二重表示ガード用にそのまま中継する
+        const mid = typeof data.id === 'string' ? data.id.slice(0, 64) : '';
+        send(client.partner, { type: 'message', text, id: mid });
         break;
       }
       case 'typing': {
