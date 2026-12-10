@@ -127,6 +127,9 @@
   }
   .affiliate-area .ad-label { font-size: 10px; opacity: .6; margin-bottom: 4px; }
   .affiliate-area a { color: var(--brown); font-weight: 800; font-size: 14px; }
+  .share-area { margin-top: 14px; }
+  .share-note { font-size: 12px; text-align: center; margin-top: 10px; opacity: .75; line-height: 1.7; }
+  .chat-share-note { font-size: 12px; text-align: center; margin-top: 12px; opacity: .75; line-height: 1.7; }
   footer { text-align: center; font-size: 11px; opacity: .6; padding: 10px 0 4px; }
 </style>
 </head>
@@ -153,6 +156,10 @@
       <p class="note">名前・写真・年齢は一切出ません。<br>相手に分かるのは都道府県と気分だけ。<br>相手のことを考えて、やさしく話そう。</p>
     </div>
 
+    <div class="share-area">
+      <button class="btn" id="shareBtn" type="button">𝕏で紹介する</button>
+      <p class="share-note">面白い会話はスクショしてXに投稿してOKです。<br>個人情報が映らないようにだけ気をつけてね。</p>
+    </div>
     <div id="monetizeArea">
       <a id="supportBtn" class="support-btn" href="#" target="_blank" rel="noopener" style="display:none">☕ 運営を応援する</a>
       <div id="affiliateArea" class="affiliate-area" style="display:none">
@@ -181,7 +188,8 @@
     </div>
     <div class="action-row" id="nextRow" style="display:none">
       <button class="sub-btn primary" id="nextBtn">次の人をさがす</button>
-    </div>
+      </div>
+    <p class="chat-share-note">面白い会話はスクショしてXに投稿してOKです。</p>
   </div>
 
   <footer>日本だけ匿名チャット ― 相手にやさしく。</footer>
@@ -200,6 +208,18 @@ const AFFILIATE_URL = ''; // アフィリエイトリンクのURL
 const AFFILIATE_TEXT = 'もっと話したい人はこちら';
 if (SUPPORT_URL) { const b = $('supportBtn'); b.href = SUPPORT_URL; b.style.display = 'block'; }
 if (AFFILIATE_URL) { const a = $('affiliateLink'); a.href = AFFILIATE_URL; a.textContent = AFFILIATE_TEXT; $('affiliateArea').style.display = 'block'; }
+// Xシェア（共有シート対応端末では共有シート、なければXの投稿画面を開く）
+const SHARE_TEXT = '登録不要で日本の誰かと匿名チャット「日本だけ匿名チャット」';
+const SHARE_URL = 'https://japan-anon-chat.onrender.com/';
+async function shareOnX() {
+  if (navigator.share) {
+    try { await navigator.share({ title: '日本だけ匿名チャット', text: SHARE_TEXT, url: SHARE_URL }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const url = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(SHARE_TEXT) + '&url=' + encodeURIComponent(SHARE_URL);
+  window.open(url, '_blank', 'noopener');
+}
+$('shareBtn').addEventListener('click', shareOnX);
 const prefSelect = $('prefecture');
 for (const p of PREFECTURES) {
   const opt = document.createElement('option');
